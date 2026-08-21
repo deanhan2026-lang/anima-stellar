@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>STELLAR NYX 3.0 — 对话</title>
+  <link rel="stylesheet" href="../../styles/main.css">
+  <style>
+    .chat-layout { display:flex; height:calc(100vh - var(--nav-h) - 80px); gap:0; }
+    .sidebar { width:240px; min-width:240px; background:var(--card); border:1px solid var(--border); border-radius:var(--radius) 0 0 var(--radius); display:flex; flex-direction:column; }
+    .sidebar-header { padding:12px; border-bottom:1px solid var(--border); font-size:0.82rem; color:var(--text-dim); display:flex; justify-content:space-between; align-items:center; }
+    .sidebar-header .hd-actions { display:flex; gap:6px; }
+    .sidebar-header button { background:var(--accent-dim); color:var(--accent); border:none; padding:4px 10px; border-radius:var(--radius-xs); cursor:pointer; font-size:0.8rem; }
+    .sidebar-header button.danger { background:rgba(239,68,68,0.12); color:var(--red); }
+    .conv-list { flex:1; overflow-y:auto; padding:8px; }
+    .conv-item { position:relative; padding:8px 40px 8px 12px; border-radius:var(--radius-xs); margin-bottom:4px; cursor:pointer; font-size:0.84rem; color:var(--text-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .conv-item:hover { background:var(--card-hover); color:var(--text); }
+    .conv-item.active { background:var(--accent-dim); color:var(--accent); }
+    .conv-del { position:absolute; right:6px; top:50%; transform:translateY(-50%); width:22px; height:22px; border:none; background:transparent; color:var(--text-muted); border-radius:4px; cursor:pointer; display:none; font-size:0.72rem; line-height:1; }
+    .conv-item:hover .conv-del { display:block; }
+    .conv-del:hover { background:rgba(239,68,68,0.15); color:var(--red); }
+    .chat-area { flex:1; display:flex; flex-direction:column; border:1px solid var(--border); border-left:none; border-radius:0 var(--radius) var(--radius) 0; }
+    .chat-header { padding:12px 20px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; }
+    .chat-header .title { font-size:0.9rem; font-weight:600; }
+    .messages { flex:1; overflow-y:auto; padding:20px; }
+    .msg { max-width:80%; margin-bottom:16px; animation:fadeIn 0.3s ease; position:relative; }
+    .msg.user { margin-left:auto; }
+    .msg.assistant { margin-right:auto; }
+    .msg-content { padding:12px 16px; border-radius:var(--radius); font-size:0.9rem; line-height:1.7; white-space:pre-wrap; word-break:break-word; }
+    .msg.user .msg-content { background:var(--accent); color:#fff; border-radius:var(--radius) var(--radius) 4px var(--radius); }
+    .msg.assistant .msg-content { background:var(--card2); border:1px solid var(--border); border-radius:var(--radius) var(--radius) var(--radius) 4px; color:var(--text); }
+    .msg.assistant .msg-content code { background:var(--card); padding:2px 6px; border-radius:4px; font-size:0.84rem; color:var(--cyan); }
+    .msg.assistant .msg-content pre { background:var(--card); padding:12px; border-radius:var(--radius-xs); overflow-x:auto; margin:8px 0; }
+    .msg.assistant .msg-content pre code { background:none; padding:0; color:var(--text-dim); }
+    .msg-del { position:absolute; top:2px; right:2px; z-index:2; width:20px; height:20px; border:none; border-radius:4px; background:rgba(0,0,0,0.35); color:#fff; font-size:0.68rem; line-height:1; cursor:pointer; display:none; align-items:center; justify-content:center; }
+    .msg:hover .msg-del { display:flex; }
+    .msg-del:hover { background:rgba(239,68,68,0.8); }
+    .input-area { padding:12px 20px; border-top:1px solid var(--border); }
+    .input-row { display:flex; gap:8px; align-items:flex-end; }
+    .input-row textarea { flex:1; background:var(--card2); border:1px solid var(--border); border-radius:var(--radius-sm); padding:10px 14px; color:var(--text); font-size:0.9rem; resize:none; min-height:44px; max-height:120px; font-family:inherit; outline:none; }
+    .input-row textarea:focus { border-color:var(--accent); }
+    .input-row .send-btn { width:44px; height:44px; border-radius:var(--radius-sm); border:none; background:var(--accent); color:#fff; font-size:1.1rem; cursor:pointer; transition:background 0.2s; }
+    .input-row .send-btn:disabled { opacity:0.5; cursor:not-allowed; }
+    .input-row .send-btn.stop { background:var(--red); }
+    .input-row .send-btn.stop:hover { background:#dc2626; }
+    .input-tools { display:flex; gap:6px; align-items:center; padding:6px 0; }
+    .input-tools select { background:var(--card); border:1px solid var(--border); border-radius:var(--radius-xs); color:var(--text-dim); font-size:0.78rem; padding:4px 8px; outline:none; }
+    .loading-dots { display:inline-flex; gap:4px; align-items:center; }
+    .loading-dots span { width:6px; height:6px; background:var(--text-muted); border-radius:50%; animation:bounce 1.4s ease infinite; }
+    .loading-dots span:nth-child(2){animation-delay:0.2s;} .loading-dots span:nth-child(3){animation-delay:0.4s;}
+    @keyframes bounce { 0%,80%,100%{transform:scale(0)} 40%{transform:scale(1)} }
+    @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+    .welcome-msg { text-align:center; padding:60px 20px; color:var(--text-muted); }
+    .welcome-msg .icon { font-size:3rem; margin-bottom:12px; }
+    .error-banner { background:rgba(255,50,50,0.1); border:1px solid rgba(255,50,50,0.3); padding:8px 16px; font-size:0.82rem; color:var(--red); display:none; text-align:center; }
+    .error-banner.show { display:block; }
+  </style>
+</head>
+<body>
+  <div id="nav-container"></div>
+  <div class="main" style="padding-top:12px;">
+    <div class="error-banner" id="errorBanner"></div>
+    <div class="chat-layout">
+      <div class="sidebar">
+        <div class="sidebar-header"><span>对话历史</span><span class="hd-actions"><button class="danger" onclick="clearAllConvs()" title="清空全部对话记录">🗑 清空</button><button onclick="newConv()">+ 新建</button></span></div>
+        <div class="conv-list" id="convList"></div>
+      </div>
+      <div class="chat-area">
+        <div class="chat-header"><span class="title" id="chatTitle">新对话</span><span style="display:flex;gap:8px;align-items:center;"><button class="btn btn-ghost btn-sm" onclick="deleteCurrentConv()" title="删除当前对话" style="font-size:0.75rem;">🗑 删除</button><span class="badge badge-ghost" id="toolBadge" style="display:none;cursor:default;font-size:0.72rem;" title="本次回复中 AI 主动调用的工具次数">🔧 0 次调用</span><span class="badge badge-ghost" id="memBadge" style="display:none;cursor:default;font-size:0.72rem;" title="本次回复自动召回的跨窗口历史记忆条数">🧠 0 条记忆</span><span class="badge badge-accent" id="modelBadge" onclick="testConn()" style="cursor:pointer;">LLM</span></span></div>
+        <div class="messages" id="messages"></div>
+        <div class="welcome-msg" id="welcomeMsg" style="display:block;">
+          <div class="icon">💬</div><h3>STELLAR NYX 3.0</h3>
+          <p>AI 对话已就绪<br>支持 DeepSeek / OpenAI / 智谱等多模型<br>按 <kbd>Enter</kbd> 发送，<kbd>Shift+Enter</kbd> 换行，<kbd>⏸</kbd> 可随时停止生成</p>
+        </div>
+        <div class="input-area">
+          <div class="input-tools">
+            <input type="text" id="modelSelect" list="modelList" value="deepseek-chat" placeholder="输入模型名..." style="background:var(--card);border:1px solid var(--border);border-radius:var(--radius-xs);color:var(--text);font-size:0.78rem;padding:4px 8px;outline:none;width:180px;" onfocus="this.select()">
+            <datalist id="modelList">
+              <option value="deepseek-chat">DeepSeek Chat</option>
+              <option value="deepseek-reasoner">DeepSeek Reasoner</option>
+              <option value="gpt-4o">GPT-4o</option>
+              <option value="gpt-4o-mini">GPT-4o Mini</option>
+              <option value="claude-3.5-sonnet">Claude 3.5 Sonnet</option>
+              <option value="qwen-plus">Qwen Plus</option>
+              <option value="qwen-max">Qwen Max</option>
+              <option value="GLM-4-Flash">智谱 GLM-4-Flash</option>
+              <option value="GLM-4-Plus">智谱 GLM-4-Plus</option>
+              <option value="moonshot-v1">Moonshot</option>
+              <option value="deepseek/deepseek-chat:free">OpenRouter DS (free)</option>
+            </datalist>
+            <span style="flex:1;"></span>
+            <button class="btn btn-ghost btn-sm" onclick="autoReflect()" title="灵魂自省">💭 自省</button>
+          </div>
+          <div class="input-row">
+            <textarea id="chatInput" rows="1" placeholder="输入消息..." onkeydown="onKey(event)"></textarea>
+            <button class="send-btn" id="sendBtn" onclick="toggleSend()" title="发送">➤</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="../../shared/theme.js"></script>
+  <script src="../../shared/navigation.js"></script>
+  <script src="../../shared/nav-inject.js"></script>
+  <script>
+    var curConv=null,msgs=[],sending=false,llmCfg=null,personaPrompt=null,curReqId=null;
+    async function initPage(){
+      document.body.style.opacity='1';
+      try{var r=await window.stellarNyx.llmLoadConfig();if(r.success&&r.config){llmCfg=r.config;var shortName=(llmCfg.model||'deepseek-chat').replace(/:free$/,'').replace(/^.+\//,'');document.getElementById('modelBadge').textContent=shortName;var mdlInput=document.getElementById('modelSelect');mdlInput.value=llmCfg.model||'deepseek-chat';}}
+      catch(e){}
+      try{var pr=await window.stellarNyx.personaGetSystemPrompt();if(pr.success)personaPrompt=pr.systemPrompt;}catch(e){}
+      loadConvs();
+      // 通知 SOMA 稳态：用户活跃
+      try{window.stellarNyx.somaActivity();}catch(e){}
+    }
+    async function loadConvs(){
+      try{var r=await window.stellarNyx.conversationList();var list=document.getElementById('convList');
+        if(r.success&&r.conversations&&r.conversations.length){list.innerHTML=r.conversations.map(function(c){return'<div class="conv-item'+(curConv===c.id?' active':'')+'" onclick="loadConv(\''+c.id+'\')">'+esc(c.title||'未命名')+'<button class="conv-del" title="删除此对话" onclick="event.stopPropagation();deleteConv(\''+c.id+'\')">✕</button></div>';}).join('');}
+        else list.innerHTML='<div style="color:var(--text-muted);font-size:0.82rem;text-align:center;padding:20px;">暂无对话记录</div>';}catch(e){}
+    }
+    function newConv(){if(msgs.length&&curConv)saveConvSilent();curConv=Date.now().toString(36)+Math.random().toString(36).slice(2,6);msgs=[];document.getElementById('chatTitle').textContent='新对话';document.getElementById('chatInput').value='';render();document.getElementById('chatInput').focus();loadConvs();}
+    async function loadConv(id){if(msgs.length&&curConv)saveConvSilent();try{var r=await window.stellarNyx.conversationLoad(id);if(r.success&&r.conversation){curConv=id;msgs=r.conversation.messages||[];document.getElementById('chatTitle').textContent=r.conversation.title||'对话';render();scrollDown();loadConvs();}}catch(e){}}
+    function title(){for(var i=0;i<msgs.length;i++)if(msgs[i].role==='user')return msgs[i].content.substring(0,30);return'新对话';}
+    async function saveConvSilent(){if(!msgs.length)return;try{await window.stellarNyx.conversationSave({id:curConv,title:title(),messages:msgs});}catch(e){}}
+    async function saveConv(){if(!msgs.length)return;try{await window.stellarNyx.conversationSave({id:curConv,title:title(),messages:msgs});loadConvs();}catch(e){}}
+
+    // ── 聊天记录删除选项 ──
+    async function deleteConv(id){
+      if(!confirm('确定删除该对话记录？删除后不可恢复。'))return;
+      try{await window.stellarNyx.conversationDelete(String(id));if(curConv===String(id))newConv();else loadConvs();}catch(e){showErr('删除失败: '+e.message);}
+    }
+    async function deleteCurrentConv(){
+      if(!curConv||!msgs.length){showErr('当前没有对话内容');return;}
+      if(!confirm('确定删除当前对话？删除后不可恢复。'))return;
+      try{await window.stellarNyx.conversationDelete(String(curConv));newConv();}catch(e){showErr('删除失败: '+e.message);}
+    }
+    async function clearAllConvs(){
+      if(!confirm('确定清空全部对话记录？此操作不可恢复！'))return;
+      try{var r=await window.stellarNyx.conversationClearAll();showErr('✅ 已清空 '+(r.deleted||0)+' 条对话记录');newConv();}catch(e){showErr('清空失败: '+e.message);}
+    }
+    async function deleteMsg(idx){
+      if(idx<0||idx>=msgs.length)return;
+      if(!confirm('确定删除这条消息？'))return;
+      msgs.splice(idx,1);render();scrollDown();saveConv();
+    }
+
+    // ── 发送 / 暂停切换 ──
+    function toggleSend(){ if(sending){ stopGenerating(); } else { send(); } }
+    function stopGenerating(){
+      if(!curReqId)return;
+      showErr('⏹ 已发送停止请求…');
+      try{window.stellarNyx.llmChatAbort(curReqId);}catch(e){}
+    }
+    function setSendBtn(mode){
+      var btn=document.getElementById('sendBtn');
+      if(mode==='stop'){btn.textContent='⏸';btn.classList.add('stop');btn.disabled=false;btn.title='停止生成';}
+      else{btn.textContent='➤';btn.classList.remove('stop');btn.disabled=false;btn.title='发送';}
+    }
+    async function send(){
+      if(sending)return;var input=document.getElementById('chatInput');var text=input.value.trim();if(!text)return;
+      if(!curConv)newConv();input.value='';sending=true;setSendBtn('stop');hideErr();
+      curReqId=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+      try{window.stellarNyx.somaActivity();}catch(e){}
+      msgs.push({role:'user',content:text});render();scrollDown();
+      document.getElementById('chatTitle').textContent=text.substring(0,30);saveConv();
+      msgs.push({role:'assistant',content:'...'});render();scrollDown();
+      var apiMsgs=msgs.slice(0,-1).map(function(m){return{role:m.role,content:m.content}});
+      if(personaPrompt)apiMsgs.unshift({role:'system',content:personaPrompt});
+      try{
+        var reply='';
+        if(llmCfg&&llmCfg.apiKey){
+          var r=await window.stellarNyx.llmChat({messages:apiMsgs,model:document.getElementById('modelSelect').value,apiKey:llmCfg.apiKey,endpoint:llmCfg.endpoint,requestId:curReqId});
+          if(r.aborted){reply='⏹ 已停止生成。'+(r.toolUse?'（已调用 '+r.toolUse+' 次工具）':'');}
+          else if(r.success){reply=r.reply;}
+          else{reply='⚠️ LLM 请求失败: '+r.error;}
+          var memBadge=document.getElementById('memBadge');
+          if(r.recalled){memBadge.textContent='🧠 '+r.recalled+' 条记忆';memBadge.style.display='inline-flex';}
+          else{memBadge.style.display='none';}
+          var toolBadge=document.getElementById('toolBadge');
+          if(r.toolUse){toolBadge.textContent='🔧 '+r.toolUse+' 次调用';toolBadge.style.display='inline-flex';}
+          else{toolBadge.style.display='none';}
+        } else {reply='📌 **请先配置 LLM**\n\n前往设置页填写 API Key 后重试。';}
+        msgs.pop();msgs.push({role:'assistant',content:reply});render();scrollDown();saveConv();
+        if(llmCfg&&llmCfg.apiKey&&!r.aborted&&msgs.length>2){try{window.stellarNyx.memoryAutoSave(msgs);}catch(e){}}
+      }catch(err){msgs.pop();msgs.push({role:'assistant',content:'❌ '+err.message});render();scrollDown();}
+      sending=false;curReqId=null;setSendBtn('send');document.getElementById('chatInput').focus();
+    }
+    function render(){
+      var c=document.getElementById('messages');var w=document.getElementById('welcomeMsg');
+      w.style.display=msgs.length?'none':'block';if(!msgs.length)return;
+      c.innerHTML=msgs.map(function(m,i){var cls='msg '+(m.role==='user'?'user':'assistant');var delBtn=m.content==='...'?'':'<button class="msg-del" title="删除此消息" onclick="deleteMsg('+i+')">✕</button>';return'<div class="'+cls+'"><div class="msg-content">'+delBtn+(m.content==='...'?'<div class="loading-dots"><span></span><span></span><span></span></div>':renderMd(m.content))+'</div></div>';}).join('');
+    }
+    function renderMd(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/```(\w*)\n?([\s\S]*?)```/g,'<pre><code>$2</code></pre>').replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>').replace(/\n\n/g,'</p><p>').replace(/\n/g,'<br>').replace(/^(.*)$/m,'<p>$1</p>');}
+    function scrollDown(){setTimeout(function(){var el=document.getElementById('messages');if(el)el.scrollTop=el.scrollHeight;},50);}
+    function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+    function onKey(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}var el=e.target;el.style.height='auto';el.style.height=Math.min(el.scrollHeight,120)+'px';}
+    async function testConn(){if(!llmCfg||!llmCfg.apiKey){showErr('⚠️ 未配置 API Key');return;}var r=await window.stellarNyx.llmTestConnection({apiKey:llmCfg.apiKey,endpoint:llmCfg.endpoint,model:llmCfg.model});showErr(r.message);}
+    function showErr(m){var el=document.getElementById('errorBanner');el.textContent=m;el.classList.add('show');setTimeout(function(){el.classList.remove('show');},5000);}
+    function hideErr(){document.getElementById('errorBanner').classList.remove('show');}
+    async function autoReflect(){if(!llmCfg||!llmCfg.apiKey||msgs.length<2){showErr('📌 需要 LLM 配置且有对话内容');return;}showErr('💭 灵魂自省中...');var r=await window.stellarNyx.soulReflect({messages:msgs});showErr(r.success?'✅ 提炼 '+r.insightCount+' 条洞察（'+r.readyToDistill+'/'+r.insightCount+'）':'⚠️ '+r.error);}
+    initPage();
+  </script>
+</body>
+</html>

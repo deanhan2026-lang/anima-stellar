@@ -1,0 +1,28 @@
+# ── Node / Build ──
+node_modules/
+dist/
+*.log
+npm-debug.log*
+
+# ── 敏感数据（绝不入库：DID 密钥 / 记忆 / 对话 / 凭据）──
+data/
+*.key
+*.pem
+did_private_key.json
+node_registry.json
+config.json
+.anima/
+
+# ── 本地缓存 / 临时 ──
+.cache/
+tmp/
+*.tmp
+
+# ── OS ──
+Thumbs.db
+.DS_Store
+desktop.ini
+
+# ── 编辑器 ──
+.vscode/
+.idea/
