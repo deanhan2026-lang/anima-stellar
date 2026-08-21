@@ -47,8 +47,12 @@
     <!-- ═══ LLM TAB ═══ -->
     <div class="tab-content" id="tab-llm">
       <div class="card"><div class="card-header"><div class="card-icon">🧠</div><h3>LLM 配置</h3></div><div class="card-body">
+        <div class="notice" style="padding:10px 12px;border:1px solid #3b82f6;border-radius:8px;background:rgba(59,130,246,0.08);font-size:0.85rem;line-height:1.6;margin-bottom:12px;">
+          ℹ️ <b>首次使用必读</b>：社区版不内置 API Key，请<b>使用你自己的 API Key</b>（BYOK）。
+          填入下方 Key 并保存即可正常对话；未配置时 AI 对话、联网工具等不可用。
+        </div>
         <div class="input-group"><label>API Endpoint</label><input type="text" class="input-field" id="llmEndpoint" placeholder="https://api.deepseek.com/v1/chat/completions"></div>
-        <div class="input-group"><label>API Key</label><input type="password" class="input-field" id="llmApiKey" placeholder="sk-..."></div>
+        <div class="input-group"><label>API Key（你自己的，在模型平台创建）</label><input type="password" class="input-field" id="llmApiKey" placeholder="sk-..."></div>
         <div class="input-group"><label>模型</label><input type="text" class="input-field" id="llmModel" placeholder="deepseek-chat"></div>
         <div class="flex flex-gap-sm">
           <button class="btn btn-primary" onclick="saveLLMConfig()">💾 保存</button>

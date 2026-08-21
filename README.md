@@ -30,6 +30,19 @@ STELLAR NYX 是灵元星辰 ANIMA OS 的桌面节点客户端，提供去中心�
   - v4.0 修复：默认**禁用**（不向未知端点盲发）；启用方式：config.json `soma.wake.{url,token,enabled}` 或环境变量 `SOMA_WAKE_URL` / `SOMA_HOOK_TOKEN`
   - 本机已有 OpenClaw/LobsterAI 唤醒钩子时可直接配置启用
 
+## ⚠️ 首次使用：必须配置你自己的 API Key（BYOK）
+
+社区版**不内置、不附带任何 API Key**。首次使用请在「设置 → LLM」中填写你自己的模型 API Key（如 DeepSeek/OpenAI/通义等，支持任意 OpenAI 兼容端点）：
+
+1. 打开应用 → 左侧「设置」→「LLM」标签
+2. 填写 API Endpoint（默认 DeepSeek：`https://api.deepseek.com/v1/chat/completions`）
+3. 填写你自己的 API Key（在模型平台控制台创建）
+4. 选择模型（如 `deepseek-chat`）→ 保存 → 测试连接
+
+**未配置 API Key 时**：AI 对话、联网搜索、工具调用等所有 LLM 能力不可用（应用其余功能正常）。
+
+> 安全性：Key 仅保存在本机 `config.json`（已 .gitignore，绝不入库/上传），请勿把 Key 发给任何人。
+
 ## v3.1.1 新增：Agentic 工具调用（LLM 自主调用能力）
 
 对话引擎内置 **function-calling 工具循环**：LLM 在回答中自主决定调用工具，自动执行、继续推理直到完成。可用工具 16 个：
